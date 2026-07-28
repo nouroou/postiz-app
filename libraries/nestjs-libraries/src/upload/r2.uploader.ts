@@ -270,7 +270,6 @@ export async function signPart(req: Request, res: Response) {
     Key: key,
     PartNumber: partNumber,
     UploadId: uploadId,
-    Expires: 3600,
   };
 
   const command = new UploadPartCommand({ ...params });
