@@ -9,6 +9,7 @@ import axios from 'axios';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { parseDataUrl } from '@gitroom/nestjs-libraries/upload/data.url';
+import { buildPublicObjectUrl } from '@gitroom/nestjs-libraries/upload/s3.config';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { fromBuffer } = require('file-type');
 
@@ -112,7 +113,7 @@ class CloudflareStorage implements IUploadProvider {
     const command = new PutObjectCommand({ ...params });
     await this._client.send(command);
 
-    return `${this._uploadUrl}/${id}.${extension}`;
+    return buildPublicObjectUrl(this._uploadUrl, `${id}.${extension}`);
   }
 
   async uploadFile(file: Express.Multer.File): Promise<any> {
@@ -143,8 +144,11 @@ class CloudflareStorage implements IUploadProvider {
         buffer: file.buffer,
         originalname: `${id}.${extension}`,
         fieldname: 'file',
-        path: `${this._uploadUrl}/${id}.${extension}`,
-        destination: `${this._uploadUrl}/${id}.${extension}`,
+        path: buildPublicObjectUrl(this._uploadUrl, `${id}.${extension}`),
+        destination: buildPublicObjectUrl(
+          this._uploadUrl,
+          `${id}.${extension}`
+        ),
         encoding: '7bit',
         stream: file.buffer as any,
       };

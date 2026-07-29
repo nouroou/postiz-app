@@ -26,6 +26,10 @@ import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
 import { VideoDto } from '@gitroom/nestjs-libraries/dtos/videos/video.dto';
 import { VideoFunctionDto } from '@gitroom/nestjs-libraries/dtos/videos/video.function.dto';
+import {
+  buildPublicObjectUrl,
+  getPublicStorageBaseUrl,
+} from '@gitroom/nestjs-libraries/upload/s3.config';
 
 @ApiTags('Media')
 @Controller('/media')
@@ -112,10 +116,16 @@ export class MediaController {
     if (!name) {
       return false;
     }
+    const publicStorageBaseUrl = getPublicStorageBaseUrl();
+    if (!publicStorageBaseUrl) {
+      throw new Error(
+        'Cannot save media without a public storage base URL. Configure FRONTEND_URL for local storage.'
+      );
+    }
     return this._mediaService.saveFile(
       org.id,
       name,
-      process.env.CLOUDFLARE_BUCKET_URL + '/' + name,
+      buildPublicObjectUrl(publicStorageBaseUrl, name),
       originalName || undefined
     );
   }
@@ -160,19 +170,30 @@ export class MediaController {
     @Param('endpoint') endpoint: string
   ) {
     const storageProvider = process.env.STORAGE_PROVIDER || 'local';
-    const upload = await (storageProvider === 's3' ? handleS3Upload : handleR2Upload)(endpoint, req, res);
+    if (storageProvider !== 's3' && storageProvider !== 'cloudflare') {
+      return res.status(404).end();
+    }
+    const upload = await (storageProvider === 's3'
+      ? handleS3Upload
+      : handleR2Upload)(endpoint, req, res);
     if (endpoint !== 'complete-multipart-upload') {
       return upload;
     }
+    if (
+      res.headersSent ||
+      !upload ||
+      !('Location' in upload) ||
+      typeof upload.Location !== 'string'
+    ) {
+      return upload;
+    }
 
-    // @ts-ignore
     const name = upload.Location.split('/').pop();
     const originalName = req.body?.file?.name;
 
     const saveFile = await this._mediaService.saveFile(
       org.id,
       name,
-      // @ts-ignore
       upload.Location,
       originalName || undefined
     );
@@ -195,10 +216,12 @@ export class MediaController {
   }
 
   @Post('/video/function')
-  videoFunction(
-    @Body() body: VideoFunctionDto
-  ) {
-    return this._mediaService.videoFunction(body.identifier, body.functionName, body.params);
+  videoFunction(@Body() body: VideoFunctionDto) {
+    return this._mediaService.videoFunction(
+      body.identifier,
+      body.functionName,
+      body.params
+    );
   }
 
   @Get('/generate-video/:type/allowed')

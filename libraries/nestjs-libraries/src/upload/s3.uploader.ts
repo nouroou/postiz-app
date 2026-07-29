@@ -1,18 +1,24 @@
 import {
-  UploadPartCommand,
-  S3Client,
-  ListPartsCommand,
-  CreateMultipartUploadCommand,
-  CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
-  PutObjectCommand,
-  GetObjectCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
+  ListPartsCommand,
+  PutObjectCommand,
+  S3Client,
+  UploadPartCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Request, Response } from 'express';
 import path from 'path';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
+import {
+  createS3Client,
+  getS3Configuration,
+  getS3PublicObjectUrl,
+  S3Configuration,
+} from '@gitroom/nestjs-libraries/upload/s3.config';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { fromBuffer } = require('file-type');
 
@@ -28,36 +34,98 @@ const ALLOWED_EXT_TO_MIME: Record<string, string> = {
   '.tiff': 'image/tiff',
   '.mp4': 'video/mp4',
 };
+const OBJECT_KEY_PATTERN = /^[A-Za-z0-9]{20}\.[A-Za-z0-9]+$/;
+const MAX_MULTIPART_PARTS = 10_000;
+const PRESIGNED_PART_EXPIRATION_SECONDS = 3600;
 
 function normalizeExtension(filename: string): string | null {
   const ext = path.extname(filename || '').toLowerCase();
   return ALLOWED_EXT_TO_MIME[ext] ? ext : null;
 }
 
-let _s3Client: S3Client | null = null;
+function isValidObjectKey(key: unknown): key is string {
+  return (
+    typeof key === 'string' &&
+    key.length <= 255 &&
+    OBJECT_KEY_PATTERN.test(key) &&
+    normalizeExtension(key) !== null
+  );
+}
 
-function getS3Client(): S3Client {
-  if (!_s3Client) {
-    _s3Client = new S3Client({
-      region: process.env.S3_REGION || 'us-east-1',
-      credentials: {
-        accessKeyId: process.env.S3_ACCESS_KEY!,
-        secretAccessKey: process.env.S3_SECRET_KEY!,
-      },
-      ...(process.env.S3_ENDPOINT
-        ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: true }
-        : {}),
-    });
+function isValidUploadId(uploadId: unknown): uploadId is string {
+  return (
+    typeof uploadId === 'string' &&
+    uploadId.length > 0 &&
+    uploadId.length <= 1024 &&
+    !/[\u0000-\u001f\u007f]/.test(uploadId)
+  );
+}
+
+function parsePartNumber(partNumber: unknown): number | null {
+  const parsed =
+    typeof partNumber === 'number'
+      ? partNumber
+      : typeof partNumber === 'string' && /^\d+$/.test(partNumber)
+      ? Number(partNumber)
+      : Number.NaN;
+  return Number.isInteger(parsed) &&
+    parsed >= 1 &&
+    parsed <= MAX_MULTIPART_PARTS
+    ? parsed
+    : null;
+}
+
+function isValidCompletedParts(
+  parts: unknown
+): parts is { ETag: string; PartNumber: number }[] {
+  if (
+    !Array.isArray(parts) ||
+    parts.length === 0 ||
+    parts.length > MAX_MULTIPART_PARTS
+  ) {
+    return false;
   }
-  return _s3Client;
+
+  let previousPartNumber = 0;
+  return parts.every((part) => {
+    const partNumber = parsePartNumber(part?.PartNumber);
+    const valid =
+      partNumber !== null &&
+      partNumber > previousPartNumber &&
+      typeof part?.ETag === 'string' &&
+      part.ETag.length > 0 &&
+      part.ETag.length <= 256 &&
+      !/[\u0000-\u001f\u007f]/.test(part.ETag);
+    if (valid) {
+      previousPartNumber = partNumber;
+    }
+    return valid;
+  });
+}
+
+let s3Client: S3Client | null = null;
+let s3Configuration: S3Configuration | null = null;
+
+function getClientAndConfiguration() {
+  if (!s3Configuration) {
+    s3Configuration = getS3Configuration();
+  }
+  if (!s3Client) {
+    s3Client = createS3Client(s3Configuration);
+  }
+  return { client: s3Client, configuration: s3Configuration };
 }
 
 function generateRandomString() {
   return makeId(20);
 }
 
-function getPublicUrl(key: string) {
-  return `${process.env.S3_BUCKET_URL?.replace(/\/+$/, '')}/${key}`;
+function badRequest(res: Response, message = 'Invalid multipart request.') {
+  return res.status(400).json({ message });
+}
+
+function serverError(res: Response) {
+  return res.status(500).json({ message: 'S3 operation failed.' });
 }
 
 export default async function handleS3Upload(
@@ -78,183 +146,250 @@ export default async function handleS3Upload(
       return abortMultipartUpload(req, res);
     case 'sign-part':
       return signPart(req, res);
+    default:
+      return res.status(404).end();
   }
-  return res.status(404).end();
 }
 
 export async function simpleUpload(
   data: Buffer,
-  originalFilename: string,
+  _originalFilename: string,
   _contentType: string
 ) {
   const detected = await fromBuffer(data);
-  if (!detected || !Object.values(ALLOWED_EXT_TO_MIME).includes(detected.mime)) {
+  if (
+    !detected ||
+    !Object.values(ALLOWED_EXT_TO_MIME).includes(detected.mime)
+  ) {
     throw new Error('Unsupported file type.');
   }
-  const fileExtension = `.${detected.ext}`;
-  const safeContentType = detected.mime;
-  const randomFilename = generateRandomString() + fileExtension;
+  const randomFilename = `${generateRandomString()}.${detected.ext}`;
+  const { client, configuration } = getClientAndConfiguration();
 
-  const command = new PutObjectCommand({
-    Bucket: process.env.S3_BUCKET,
-    Key: randomFilename,
-    Body: data,
-    ContentType: safeContentType,
-  });
+  await client.send(
+    new PutObjectCommand({
+      Bucket: configuration.bucket,
+      Key: randomFilename,
+      Body: data,
+      ContentType: detected.mime,
+    })
+  );
 
-  await getS3Client().send(command);
-
-  return getPublicUrl(randomFilename);
+  return getS3PublicObjectUrl(randomFilename);
 }
 
 export async function createMultipartUpload(req: Request, res: Response) {
-  const { file, fileHash } = req.body;
+  const { file, fileHash } = req.body || {};
   const safeExt = normalizeExtension(file?.name || '');
   if (!safeExt) {
-    return res.status(400).json({ message: 'Unsupported file type.' });
+    return badRequest(res, 'Unsupported file type.');
   }
-  const safeContentType = ALLOWED_EXT_TO_MIME[safeExt];
+  if (
+    fileHash !== undefined &&
+    (typeof fileHash !== 'string' || fileHash.length > 128)
+  ) {
+    return badRequest(res);
+  }
+
   const randomFilename = generateRandomString() + safeExt;
+  const { client, configuration } = getClientAndConfiguration();
 
   try {
-    const command = new CreateMultipartUploadCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: randomFilename,
-      ContentType: safeContentType,
-      Metadata: {
-        'x-amz-meta-file-hash': fileHash,
-      },
-    });
-    const response = await getS3Client().send(command);
+    const response = await client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: configuration.bucket,
+        Key: randomFilename,
+        ContentType: ALLOWED_EXT_TO_MIME[safeExt],
+        ...(fileHash
+          ? {
+              Metadata: {
+                'file-hash': fileHash,
+              },
+            }
+          : {}),
+      })
+    );
+    if (!response.UploadId || !response.Key) {
+      return serverError(res);
+    }
     return res.status(200).json({
       uploadId: response.UploadId,
       key: response.Key,
     });
-  } catch (err) {
-    console.log('Error', err);
-    return res.status(500).json({ source: { status: 500 } });
+  } catch {
+    return serverError(res);
   }
 }
 
 export async function prepareUploadParts(req: Request, res: Response) {
-  const { partData } = req.body;
-  const parts = partData.parts;
-  const response = { presignedUrls: {} };
-
-  for (const part of parts) {
-    try {
-      const command = new UploadPartCommand({
-        Bucket: process.env.S3_BUCKET,
-        Key: partData.key,
-        PartNumber: part.number,
-        UploadId: partData.uploadId,
-      });
-      const url = await getSignedUrl(getS3Client(), command, { expiresIn: 3600 });
-      // @ts-ignore
-      response.presignedUrls[part.number] = url;
-    } catch (err) {
-      console.log('Error', err);
-      return res.status(500).json(err);
-    }
+  const { partData } = req.body || {};
+  if (
+    !isValidObjectKey(partData?.key) ||
+    !isValidUploadId(partData?.uploadId) ||
+    !Array.isArray(partData?.parts) ||
+    partData.parts.length === 0 ||
+    partData.parts.length > MAX_MULTIPART_PARTS
+  ) {
+    return badRequest(res);
   }
 
-  return res.status(200).json(response);
+  const partNumbers = partData.parts.map((part: { number?: unknown }) =>
+    parsePartNumber(part?.number)
+  );
+  if (partNumbers.some((partNumber: number | null) => partNumber === null)) {
+    return badRequest(res);
+  }
+
+  const { client, configuration } = getClientAndConfiguration();
+  const presignedUrls: Record<number, string> = {};
+  try {
+    for (const partNumber of partNumbers as number[]) {
+      const command = new UploadPartCommand({
+        Bucket: configuration.bucket,
+        Key: partData.key,
+        PartNumber: partNumber,
+        UploadId: partData.uploadId,
+      });
+      presignedUrls[partNumber] = await getSignedUrl(client, command, {
+        expiresIn: PRESIGNED_PART_EXPIRATION_SECONDS,
+      });
+    }
+    return res.status(200).json({ presignedUrls });
+  } catch {
+    return serverError(res);
+  }
 }
 
 export async function listParts(req: Request, res: Response) {
-  const { key, uploadId } = req.body;
+  const { key, uploadId } = req.body || {};
+  if (!isValidObjectKey(key) || !isValidUploadId(uploadId)) {
+    return badRequest(res);
+  }
 
+  const { client, configuration } = getClientAndConfiguration();
   try {
-    const command = new ListPartsCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      UploadId: uploadId,
-    });
-    const response = await getS3Client().send(command);
-    return res.status(200).json(response['Parts']);
-  } catch (err) {
-    console.log('Error', err);
-    return res.status(500).json(err);
+    const response = await client.send(
+      new ListPartsCommand({
+        Bucket: configuration.bucket,
+        Key: key,
+        UploadId: uploadId,
+      })
+    );
+    return res.status(200).json(response.Parts || []);
+  } catch {
+    return serverError(res);
   }
 }
 
 export async function completeMultipartUpload(req: Request, res: Response) {
-  const { key, uploadId, parts } = req.body;
+  const { key, uploadId, parts } = req.body || {};
+  if (
+    !isValidObjectKey(key) ||
+    !isValidUploadId(uploadId) ||
+    !isValidCompletedParts(parts)
+  ) {
+    return badRequest(res);
+  }
 
+  const { client, configuration } = getClientAndConfiguration();
+  let completed = false;
   try {
-    const command = new CompleteMultipartUploadCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      UploadId: uploadId,
-      MultipartUpload: { Parts: parts },
-    });
-    const response = await getS3Client().send(command);
+    const response = await client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: configuration.bucket,
+        Key: key,
+        UploadId: uploadId,
+        MultipartUpload: { Parts: parts },
+      })
+    );
+    completed = true;
 
-    const safeExt = normalizeExtension(key || '');
-    if (!safeExt) {
-      await getS3Client().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
-      return res.status(400).json({ message: 'Unsupported file type.' });
-    }
-    const expectedMime = ALLOWED_EXT_TO_MIME[safeExt];
-
-    const head = await getS3Client().send(
+    const expectedMime = ALLOWED_EXT_TO_MIME[normalizeExtension(key)!];
+    const objectPrefix = await client.send(
       new GetObjectCommand({
-        Bucket: process.env.S3_BUCKET,
+        Bucket: configuration.bucket,
         Key: key,
         Range: 'bytes=0-4100',
       })
     );
     const chunks: Buffer[] = [];
-    // @ts-ignore
-    for await (const chunk of head.Body as AsyncIterable<Buffer>) {
+    for await (const chunk of objectPrefix.Body as AsyncIterable<Uint8Array>) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
-    const prefix = Buffer.concat(chunks);
-    const detected = await fromBuffer(prefix);
+    const detected = await fromBuffer(Buffer.concat(chunks));
 
     if (!detected || detected.mime !== expectedMime) {
-      await getS3Client().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
-      return res
-        .status(400)
-        .json({ message: 'File contents do not match declared type.' });
+      await client.send(
+        new DeleteObjectCommand({
+          Bucket: configuration.bucket,
+          Key: key,
+        })
+      );
+      return badRequest(res, 'File contents do not match declared type.');
     }
 
-    response.Location = getPublicUrl(key);
+    response.Location = getS3PublicObjectUrl(key);
     return response;
-  } catch (err) {
-    console.log('Error', err);
-    return res.status(500).json(err);
+  } catch {
+    if (completed) {
+      await client
+        .send(
+          new DeleteObjectCommand({
+            Bucket: configuration.bucket,
+            Key: key,
+          })
+        )
+        .catch(() => undefined);
+    }
+    return serverError(res);
   }
 }
 
 export async function abortMultipartUpload(req: Request, res: Response) {
-  const { key, uploadId } = req.body;
+  const { key, uploadId } = req.body || {};
+  if (!isValidObjectKey(key) || !isValidUploadId(uploadId)) {
+    return badRequest(res);
+  }
 
+  const { client, configuration } = getClientAndConfiguration();
   try {
-    const command = new AbortMultipartUploadCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      UploadId: uploadId,
-    });
-    const response = await getS3Client().send(command);
+    const response = await client.send(
+      new AbortMultipartUploadCommand({
+        Bucket: configuration.bucket,
+        Key: key,
+        UploadId: uploadId,
+      })
+    );
     return res.status(200).json(response);
-  } catch (err) {
-    console.log('Error', err);
-    return res.status(500).json(err);
+  } catch {
+    return serverError(res);
   }
 }
 
 export async function signPart(req: Request, res: Response) {
-  const { key, uploadId } = req.body;
-  const partNumber = parseInt(req.body.partNumber);
+  const { key, uploadId } = req.body || {};
+  const partNumber = parsePartNumber(req.body?.partNumber);
+  if (
+    !isValidObjectKey(key) ||
+    !isValidUploadId(uploadId) ||
+    partNumber === null
+  ) {
+    return badRequest(res);
+  }
 
-  const command = new UploadPartCommand({
-    Bucket: process.env.S3_BUCKET,
-    Key: key,
-    PartNumber: partNumber,
-    UploadId: uploadId,
-  });
-  const url = await getSignedUrl(getS3Client(), command, { expiresIn: 3600 });
-
-  return res.status(200).json({ url });
+  const { client, configuration } = getClientAndConfiguration();
+  try {
+    const command = new UploadPartCommand({
+      Bucket: configuration.bucket,
+      Key: key,
+      PartNumber: partNumber,
+      UploadId: uploadId,
+    });
+    const url = await getSignedUrl(client, command, {
+      expiresIn: PRESIGNED_PART_EXPIRATION_SECONDS,
+    });
+    return res.status(200).json({ url });
+  } catch {
+    return serverError(res);
+  }
 }

@@ -2,6 +2,7 @@ import { CloudflareStorage } from './cloudflare.storage';
 import { IUploadProvider } from './upload.interface';
 import { LocalStorage } from './local.storage';
 import { S3Storage } from './s3.storage';
+import { getS3Configuration } from './s3.config';
 
 export class UploadFactory {
   static createStorage(): IUploadProvider {
@@ -20,14 +21,7 @@ export class UploadFactory {
           process.env.CLOUDFLARE_BUCKET_URL!
         );
       case 's3':
-        return new S3Storage(
-          process.env.S3_ACCESS_KEY!,
-          process.env.S3_SECRET_KEY!,
-          process.env.S3_REGION!,
-          process.env.S3_BUCKET!,
-          process.env.S3_BUCKET_URL!,
-          process.env.S3_ENDPOINT
-        );
+        return new S3Storage(getS3Configuration());
       default:
         throw new Error(`Invalid storage type ${storageProvider}`);
     }

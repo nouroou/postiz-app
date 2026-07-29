@@ -1,10 +1,19 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+} from '@aws-sdk/client-s3';
 import 'multer';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { IUploadProvider } from './upload.interface';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { parseDataUrl } from '@gitroom/nestjs-libraries/upload/data.url';
+import {
+  buildPublicObjectUrl,
+  createS3Client,
+  S3Configuration,
+} from '@gitroom/nestjs-libraries/upload/s3.config';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { fromBuffer } = require('file-type');
 
@@ -26,22 +35,8 @@ const ALLOWED_MIME_TYPES = new Set<string>([
 class S3Storage implements IUploadProvider {
   private _client: S3Client;
 
-  constructor(
-    accessKey: string,
-    secretKey: string,
-    private region: string,
-    private _bucketName: string,
-    private _uploadUrl: string,
-    endpoint?: string
-  ) {
-    this._client = new S3Client({
-      region,
-      credentials: {
-        accessKeyId: accessKey,
-        secretAccessKey: secretKey,
-      },
-      ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
-    });
+  constructor(private configuration: S3Configuration) {
+    this._client = createS3Client(configuration);
   }
 
   async uploadSimple(path: string) {
@@ -69,14 +64,17 @@ class S3Storage implements IUploadProvider {
     const id = makeId(10);
 
     const command = new PutObjectCommand({
-      Bucket: this._bucketName,
+      Bucket: this.configuration.bucket,
       Key: `${id}.${extension}`,
       Body: body,
       ContentType: safeContentType,
     });
     await this._client.send(command);
 
-    return `${this._uploadUrl}/${id}.${extension}`;
+    return buildPublicObjectUrl(
+      this.configuration.bucketUrl,
+      `${id}.${extension}`
+    );
   }
 
   async uploadFile(file: Express.Multer.File): Promise<any> {
@@ -90,8 +88,7 @@ class S3Storage implements IUploadProvider {
       const safeContentType = detected.mime;
 
       const command = new PutObjectCommand({
-        Bucket: this._bucketName,
-        ACL: 'public-read',
+        Bucket: this.configuration.bucket,
         Key: `${id}.${extension}`,
         Body: file.buffer,
         ContentType: safeContentType,
@@ -105,21 +102,34 @@ class S3Storage implements IUploadProvider {
         buffer: file.buffer,
         originalname: `${id}.${extension}`,
         fieldname: 'file',
-        path: `${this._uploadUrl}/${id}.${extension}`,
-        destination: `${this._uploadUrl}/${id}.${extension}`,
+        path: buildPublicObjectUrl(
+          this.configuration.bucketUrl,
+          `${id}.${extension}`
+        ),
+        destination: buildPublicObjectUrl(
+          this.configuration.bucketUrl,
+          `${id}.${extension}`
+        ),
         encoding: '7bit',
         stream: file.buffer as any,
       };
-    } catch (err) {
-      console.error('Error uploading file to S3:', err);
-      throw err;
+    } catch (error) {
+      console.error('Error uploading file to S3.');
+      throw error;
     }
   }
 
   async removeFile(filePath: string): Promise<void> {
-    const key = filePath.replace(`${this._uploadUrl}/`, '');
+    const publicBase = `${this.configuration.bucketUrl.replace(/\/+$/, '')}/`;
+    if (!filePath.startsWith(publicBase)) {
+      throw new Error('Cannot remove an S3 object outside S3_BUCKET_URL.');
+    }
+    const key = decodeURIComponent(filePath.slice(publicBase.length));
+    if (!key) {
+      throw new Error('Cannot remove an S3 object without an object key.');
+    }
     const command = new DeleteObjectCommand({
-      Bucket: this._bucketName,
+      Bucket: this.configuration.bucket,
       Key: key,
     });
     await this._client.send(command);
