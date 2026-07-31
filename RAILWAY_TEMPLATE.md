@@ -87,8 +87,8 @@ Nginx and PM2.
 Create an image service from
 `ghcr.io/xavto/postiz-railway:<git-tag>`. Configure public networking on
 internal port `5000` and generate a Railway domain. Set the healthcheck path to
-`/api/`. Do not set `PORT`: the combined image runs the backend on 3000, the
-frontend on 4200, and Nginx on 5000.
+`/api/`. The combined image runs the backend on 3000, the frontend on 4200,
+and Nginx on 5000.
 
 Required variables:
 
@@ -97,6 +97,10 @@ MAIN_URL=https://${{postiz.RAILWAY_PUBLIC_DOMAIN}}
 FRONTEND_URL=https://${{postiz.RAILWAY_PUBLIC_DOMAIN}}
 NEXT_PUBLIC_BACKEND_URL=https://${{postiz.RAILWAY_PUBLIC_DOMAIN}}/api
 BACKEND_INTERNAL_URL=http://127.0.0.1:3000
+PORT=3000
+
+# Leave unset on Railway to create host-only authentication cookies.
+# COOKIE_DOMAIN=
 
 DATABASE_URL=${{postiz-db.DATABASE_URL}}
 REDIS_URL=${{postiz-redis.REDIS_URL}}
