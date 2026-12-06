@@ -323,6 +323,14 @@ export class IntegrationsController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: IntegrationFunctionDto
   ): Promise<any> {
+    return this.runIntegrationFunction(org, body, false);
+  }
+
+  private async runIntegrationFunction(
+    org: Organization,
+    body: IntegrationFunctionDto,
+    retried: boolean
+  ): Promise<any> {
     const getIntegration = await this._integrationService.getIntegrationById(
       org.id,
       body.id
@@ -352,6 +360,9 @@ export class IntegrationsController {
         return load;
       } catch (err) {
         if (err instanceof RefreshToken) {
+          if (retried && integrationProvider.rotatesRefreshToken?.(getIntegration.token)) {
+            return false;
+          }
           const data = await this._refreshIntegrationService.refresh(
             getIntegration
           );
@@ -366,7 +377,7 @@ export class IntegrationsController {
             if (integrationProvider.refreshWait) {
               await timer(10000);
             }
-            return this.functionIntegration(org, body);
+            return this.runIntegrationFunction(org, body, true);
           }
 
           return false;

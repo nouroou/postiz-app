@@ -218,6 +218,13 @@ export class IntegrationService {
         integration.providerIdentifier
       );
 
+      if (provider.rotatesRefreshToken?.(integration.token)) {
+        if (integration.tokenExpiration && integration.tokenExpiration <= new Date()) {
+          await this._refreshIntegrationService.refresh(integration);
+        }
+        continue;
+      }
+
       const data = await this.refreshToken(provider, integration.refreshToken!);
 
       if (!data) {
@@ -364,6 +371,7 @@ export class IntegrationService {
 
       if (accessToken) {
         getIntegration.token = accessToken;
+        getIntegration.refreshToken = data.refreshToken || getIntegration.refreshToken;
 
         if (integrationProvider.refreshWait) {
           await timer(10000);
@@ -398,7 +406,7 @@ export class IntegrationService {
         );
         return loadAnalytics;
       } catch (e) {
-        if (e instanceof RefreshToken) {
+        if (e instanceof RefreshToken && !(forceRefresh && integrationProvider.rotatesRefreshToken?.(getIntegration.token))) {
           return this.checkAnalytics(org, integration, date, true);
         }
       }
@@ -457,12 +465,16 @@ export class IntegrationService {
       getIntegration.providerIdentifier
     );
 
-    // @ts-ignore
-    await getSocialIntegration?.[getAllInternalPlugs.methodName]?.(
+    await this._refreshIntegrationService.runWithRotatingToken(
       getIntegration,
-      originalIntegration,
-      data.post,
-      data.information
+      (channel) =>
+        // @ts-ignore
+        getSocialIntegration?.[getAllInternalPlugs.methodName]?.(
+          channel,
+          originalIntegration,
+          data.post,
+          data.information
+        )
     );
 
     return;
@@ -484,14 +496,14 @@ export class IntegrationService {
       getPlugById.integration.providerIdentifier
     );
 
-    // @ts-ignore
-    const process = await integration[getPlugById.plugFunction](
+    const fields = JSON.parse(getPlugById.data).reduce((all: any, current: any) => {
+      all[current.name] = current.value;
+      return all;
+    }, {});
+    const process = await this._refreshIntegrationService.runWithRotatingToken(
       getPlugById.integration,
-      data.postId,
-      JSON.parse(getPlugById.data).reduce((all: any, current: any) => {
-        all[current.name] = current.value;
-        return all;
-      }, {})
+      // @ts-ignore
+      (channel) => integration[getPlugById.plugFunction](channel, data.postId, fields)
     );
 
     if (process) {

@@ -65,9 +65,10 @@ export const ContinueIntegration: FC<{
       };
     }
     if (provider === 'x') {
+      const oauth2 = searchParams.state != null || searchParams.code != null;
       return {
-        state: searchParams.oauth_token || '',
-        code: searchParams.oauth_verifier || '',
+        state: (oauth2 ? searchParams.state : searchParams.oauth_token) || '',
+        code: (oauth2 ? searchParams.code : searchParams.oauth_verifier) || '',
         refresh: searchParams.refresh || '',
       };
     }

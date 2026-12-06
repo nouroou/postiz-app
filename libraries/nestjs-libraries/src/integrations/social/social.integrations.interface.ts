@@ -143,6 +143,7 @@ export interface SocialProvider
   convertToJPEG?: boolean;
   stripLinks?: () => boolean;
   refreshCron?: boolean;
+  rotatesRefreshToken?(accessToken: string): boolean;
   dto?: any;
   maxLength: (additionalSettings?: any) => number;
   checkValidity(

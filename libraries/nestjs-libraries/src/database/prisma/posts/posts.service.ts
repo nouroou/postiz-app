@@ -224,7 +224,10 @@ export class PostsService {
       return loadAnalytics;
     } catch (e) {
       console.log(e);
-      if (e instanceof RefreshToken) {
+      if (
+        e instanceof RefreshToken &&
+        !(forceRefresh && integrationProvider.rotatesRefreshToken?.(getIntegration.token))
+      ) {
         return this.checkPostAnalytics(orgId, postId, date, true);
       }
     }

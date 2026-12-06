@@ -240,7 +240,7 @@ export class NoAuthIntegrationsController {
       );
 
     this._refreshIntegrationService
-      .startRefreshWorkflow(org.id, createUpdate.id, integrationProvider)
+      .startRefreshWorkflow(org.id, createUpdate.id, integrationProvider, accessToken)
       .catch((err) => {
         console.log(err);
       });

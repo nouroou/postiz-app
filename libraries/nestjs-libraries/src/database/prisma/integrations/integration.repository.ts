@@ -1,4 +1,7 @@
-import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+import {
+  PrismaRepository,
+  PrismaTransaction,
+} from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
@@ -7,6 +10,7 @@ import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
 import { getPublicStorageBaseUrl } from '@gitroom/nestjs-libraries/upload/s3.config';
+import type { AuthTokenDetails } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 
 @Injectable()
 export class IntegrationRepository {
@@ -17,8 +21,73 @@ export class IntegrationRepository {
     private _plugs: PrismaRepository<'plugs'>,
     private _exisingPlugData: PrismaRepository<'exisingPlugData'>,
     private _customers: PrismaRepository<'customer'>,
-    private _mentions: PrismaRepository<'mentions'>
+    private _mentions: PrismaRepository<'mentions'>,
+    private _transaction: PrismaTransaction
   ) {}
+
+  refreshRotatingTokens(
+    snapshot: Integration,
+    refresh: (token: string) => Promise<AuthTokenDetails | false>
+  ): Promise<{ tokens: AuthTokenDetails | false; revoked?: boolean }> {
+    const activeChannel = {
+      id: snapshot.id,
+      organizationId: snapshot.organizationId,
+      internalId: snapshot.internalId,
+      providerIdentifier: snapshot.providerIdentifier,
+      deletedAt: null,
+      refreshNeeded: false,
+    };
+
+    return this._transaction.model.$transaction(
+      async (tx) => {
+        // Lock the active channel before reading its current refresh token.
+        const claim = await tx.integration.updateMany({
+          where: activeChannel,
+          data: { refreshNeeded: false },
+        });
+        if (!claim.count) return { tokens: false };
+
+        const latest = await tx.integration.findFirstOrThrow({ where: activeChannel });
+        const changed = latest.token !== snapshot.token || latest.refreshToken !== snapshot.refreshToken;
+        if (changed && !latest.refreshToken) return { tokens: false };
+        if (changed && latest.tokenExpiration?.getTime() > Date.now()) {
+          return {
+            tokens: {
+              id: latest.internalId,
+              name: latest.name,
+              username: latest.profile || '',
+              picture: latest.picture || '',
+              accessToken: latest.token,
+              refreshToken: latest.refreshToken,
+            },
+          };
+        }
+
+        const tokens = latest.refreshToken ? await refresh(latest.refreshToken) : false;
+        if (!tokens) {
+          await tx.integration.update({
+            where: { id: snapshot.id },
+            data: { refreshNeeded: true },
+          });
+          return { tokens: false, revoked: true };
+        }
+        if (!tokens.accessToken || !tokens.refreshToken || !tokens.expiresIn) {
+          throw new Error('Provider did not return a complete set of rotating tokens');
+        }
+
+        await tx.integration.update({
+          where: { id: snapshot.id },
+          data: {
+            token: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+            tokenExpiration: new Date(Date.now() + tokens.expiresIn * 1000),
+          },
+        });
+        return { tokens };
+      },
+      { timeout: 15000, isolationLevel: 'ReadCommitted' }
+    );
+  }
 
   getMentions(platform: string, q: string) {
     return this._mentions.model.mentions.findMany({

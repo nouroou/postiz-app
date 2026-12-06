@@ -550,6 +550,8 @@ export class PublicIntegrationsController {
       throw new HttpException({ msg: 'Tool not found' }, 404);
     }
 
+    const rotatingToken = integrationProvider.rotatesRefreshToken?.(getIntegration.token);
+    let retried = false;
     while (true) {
       try {
         // @ts-ignore
@@ -563,15 +565,17 @@ export class PublicIntegrationsController {
         return { output: result };
       } catch (err) {
         if (err instanceof RefreshToken) {
+          if (rotatingToken && retried) {
+            throw new HttpException({ msg: 'Channel request still unauthorized after token refresh' }, 401);
+          }
           const data = await this._refreshIntegrationService.refresh(
             getIntegration
           );
 
           if (!data) {
-            await this._integrationService.disconnectChannel(
-              org.id,
-              getIntegration
-            );
+            if (!rotatingToken) {
+              await this._integrationService.disconnectChannel(org.id, getIntegration);
+            }
             throw new HttpException(
               { msg: 'Channel disconnected due to expired token' },
               401
@@ -581,7 +585,9 @@ export class PublicIntegrationsController {
           const { accessToken } = data;
 
           if (accessToken) {
+            retried = true;
             getIntegration.token = accessToken;
+            getIntegration.refreshToken = data.refreshToken || getIntegration.refreshToken;
 
             if (integrationProvider.refreshWait) {
               await timer(10000);
