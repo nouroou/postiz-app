@@ -287,13 +287,15 @@ export const Filters = () => {
   }, [calendar]);
 
   return (
-    <div className="text-textColor flex flex-col md:flex-row gap-[8px] items-center select-none">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-textColor select-none">
       {!isListView && (
-        <div className="flex flex-grow flex-row items-center gap-[10px]">
-          <div className="border h-[42px] border-newTableBorder bg-newTableBorder gap-[1px] flex items-center rounded-[8px] overflow-hidden">
-            <div
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:flex-1 xl:flex-nowrap">
+          <div className="flex min-h-11 min-w-0 flex-1 items-stretch gap-px overflow-hidden rounded-lg border border-newTableBorder bg-newTableBorder">
+            <button
+              type="button"
+              aria-label={t('previous_period', 'Previous period')}
               onClick={previous}
-              className="cursor-pointer text-textColor rtl:rotate-180 px-[9px] bg-newBgColorInner h-full flex items-center justify-center hover:text-textItemFocused hover:bg-boxFocused"
+              className="flex w-11 shrink-0 items-center justify-center bg-newBgColorInner text-textColor hover:bg-boxFocused hover:text-textItemFocused focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 rtl:rotate-180"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -310,15 +312,17 @@ export const Filters = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-            </div>
-            <div className="min-w-[200px] text-center bg-newBgColorInner h-full flex items-center justify-center">
-              <div className="py-[3px] px-[9px] rounded-[5px] transition-all text-[14px]">
+            </button>
+            <div className="flex min-w-0 flex-1 items-center justify-center bg-newBgColorInner text-center xl:min-w-[160px]">
+              <div className="break-words px-1.5 py-1 text-xs sm:text-sm">
                 {getDisplayText()}
               </div>
             </div>
-            <div
+            <button
+              type="button"
+              aria-label={t('next_period', 'Next period')}
               onClick={next}
-              className="cursor-pointer text-textColor rtl:rotate-180 px-[9px] bg-newBgColorInner h-full flex items-center justify-center hover:text-textItemFocused hover:bg-boxFocused"
+              className="flex w-11 shrink-0 items-center justify-center bg-newBgColorInner text-textColor hover:bg-boxFocused hover:text-textItemFocused focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 rtl:rotate-180"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -335,27 +339,31 @@ export const Filters = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-            </div>
+            </button>
           </div>
-          <div className="flex-1 text-[14px] font-[500]">
+          <div className="shrink-0 text-sm font-medium">
             <div className="text-center flex h-[42px]">
-              <div
+              <button
+                type="button"
                 onClick={setToday}
-                className="hover:text-textItemFocused hover:bg-boxFocused py-[3px] px-[9px] flex justify-center items-center rounded-[8px] transition-all cursor-pointer text-[14px] bg-newBgColorInner border border-newTableBorder"
+                className="flex min-h-11 items-center justify-center rounded-lg border border-newTableBorder bg-newBgColorInner px-2.5 text-xs hover:bg-boxFocused hover:text-textItemFocused focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 sm:text-sm"
               >
                 {t('today', 'Today')}
-              </div>
+              </button>
             </div>
           </div>
         </div>
       )}
       {isListView && (
-        <div className="flex flex-grow flex-row items-center gap-[10px]">
-          <div className="border h-[42px] border-newTableBorder bg-newTableBorder gap-[1px] flex items-center rounded-[8px] overflow-hidden">
-            <div
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:flex-1 xl:flex-nowrap">
+          <div className="flex min-h-11 min-w-0 flex-1 items-stretch gap-px overflow-hidden rounded-lg border border-newTableBorder bg-newTableBorder">
+            <button
+              type="button"
+              aria-label={t('previous_page', 'Previous page')}
+              disabled={calendar.listPage <= 0}
               onClick={previousPage}
               className={clsx(
-                'text-textColor rtl:rotate-180 px-[9px] bg-newBgColorInner h-full flex items-center justify-center',
+                'flex w-11 shrink-0 items-center justify-center bg-newBgColorInner text-textColor focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 rtl:rotate-180',
                 calendar.listPage > 0
                   ? 'cursor-pointer hover:text-textItemFocused hover:bg-boxFocused'
                   : 'opacity-50 cursor-not-allowed'
@@ -376,16 +384,19 @@ export const Filters = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-            </div>
-            <div className="min-w-[200px] text-center bg-newBgColorInner h-full flex items-center justify-center">
-              <div className="py-[3px] px-[9px] rounded-[5px] transition-all text-[14px]">
+            </button>
+            <div className="flex min-w-0 flex-1 items-center justify-center bg-newBgColorInner text-center xl:min-w-[160px]">
+              <div className="break-words px-1.5 py-1 text-xs sm:text-sm">
                 {t('page', 'Page')} {calendar.listPage + 1} {t('of', 'of')} {Math.max(1, calendar.listTotalPages)}
               </div>
             </div>
-            <div
+            <button
+              type="button"
+              aria-label={t('next_page', 'Next page')}
+              disabled={calendar.listPage >= calendar.listTotalPages - 1}
               onClick={nextPage}
               className={clsx(
-                'text-textColor rtl:rotate-180 px-[9px] bg-newBgColorInner h-full flex items-center justify-center',
+                'flex w-11 shrink-0 items-center justify-center bg-newBgColorInner text-textColor focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 rtl:rotate-180',
                 calendar.listPage < calendar.listTotalPages - 1
                   ? 'cursor-pointer hover:text-textItemFocused hover:bg-boxFocused'
                   : 'opacity-50 cursor-not-allowed'
@@ -406,21 +417,23 @@ export const Filters = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-            </div>
+            </button>
           </div>
-          <div className="flex flex-row p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
+          <div className="flex w-full min-w-0 items-stretch rounded-lg border border-newTableBorder p-1 text-xs font-medium sm:w-auto sm:text-sm">
             {listStateOptions.map((option) => (
-              <div
+              <button
+                type="button"
+                aria-pressed={calendar.listState === option.value}
                 key={option.value}
                 onClick={setListStateFilter(option.value)}
                 className={clsx(
-                  'pt-[6px] pb-[5px] cursor-pointer min-w-[80px] px-[12px] text-center rounded-[6px]',
+                  'min-h-9 min-w-0 flex-1 break-words rounded-md px-1.5 text-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 sm:px-3',
                   calendar.listState === option.value &&
                     'text-textItemFocused bg-boxFocused'
                 )}
               >
                 {option.label}
-              </div>
+              </button>
             ))}
           </div>
           <div className="flex-1" />
@@ -432,41 +445,50 @@ export const Filters = () => {
         integrations={calendar.integrations}
       />
       {!isListView && (
-        <div className="flex flex-row p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
-          <div
+        <div className="flex min-w-0 flex-1 items-stretch rounded-lg border border-newTableBorder p-1 text-xs font-medium sm:flex-none sm:text-sm">
+          <button
+            type="button"
+            aria-pressed={calendar.display === 'day'}
             className={clsx(
-              'pt-[6px] pb-[5px] cursor-pointer w-[74px] text-center rounded-[6px]',
+              'min-h-9 min-w-0 flex-1 break-words rounded-md px-1.5 text-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 sm:px-3',
               calendar.display === 'day' && 'text-textItemFocused bg-boxFocused'
             )}
             onClick={setDay}
           >
             {t('day', 'Day')}
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
+            aria-pressed={calendar.display === 'week'}
             className={clsx(
-              'pt-[6px] pb-[5px] cursor-pointer w-[74px] text-center rounded-[6px]',
+              'min-h-9 min-w-0 flex-1 break-words rounded-md px-1.5 text-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 sm:px-3',
               calendar.display === 'week' && 'text-textItemFocused bg-boxFocused'
             )}
             onClick={setWeek}
           >
             {t('week', 'Week')}
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
+            aria-pressed={calendar.display === 'month'}
             className={clsx(
-              'pt-[6px] pb-[5px] cursor-pointer w-[74px] text-center rounded-[6px]',
+              'min-h-9 min-w-0 flex-1 break-words rounded-md px-1.5 text-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 sm:px-3',
               calendar.display === 'month' && 'text-textItemFocused bg-boxFocused'
             )}
             onClick={setMonth}
           >
             {t('month', 'Month')}
-          </div>
+          </button>
         </div>
       )}
-      <div className="flex flex-row p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
-        <div
+      <div className="flex min-w-0 items-stretch rounded-lg border border-newTableBorder p-1 text-xs font-medium sm:text-sm">
+        <button
+          type="button"
+          aria-label={t('calendar_view', 'Calendar view')}
+          aria-pressed={!isListView}
           onClick={setCalendarView}
           className={clsx(
-            'pt-[6px] pb-[5px] cursor-pointer flex justify-center items-center w-[34px] text-center rounded-[6px]',
+            'flex min-h-9 w-10 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70',
             !isListView && 'text-textItemFocused bg-boxFocused'
           )}
         >
@@ -486,11 +508,14 @@ export const Filters = () => {
               strokeLinejoin="round"
             />
           </svg>
-        </div>
-        <div
+        </button>
+        <button
+          type="button"
+          aria-label={t('list_view', 'List view')}
+          aria-pressed={isListView}
           onClick={setList}
           className={clsx(
-            'pt-[6px] pb-[5px] flex justify-center items-center cursor-pointer w-[34px] text-center rounded-[6px]',
+            'flex min-h-9 w-10 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70',
             isListView && 'text-textItemFocused bg-boxFocused'
           )}
         >
@@ -510,7 +535,7 @@ export const Filters = () => {
               strokeLinejoin="round"
             />
           </svg>
-        </div>
+        </button>
       </div>
     </div>
   );

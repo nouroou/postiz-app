@@ -15,6 +15,7 @@ import { Button } from '@gitroom/react/form/button';
 import { useHotkeys } from 'react-hotkeys-hook';
 import clsx from 'clsx';
 import { EventEmitter } from 'events';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 interface OpenModalInterface {
   title?: any;
@@ -102,6 +103,7 @@ export const Component: FC<{
   modal: { id: string } & OpenModalInterface;
 }> = memo(({ isLast, modal, closeModal, zIndex }) => {
   const decision = useDecisionModal();
+  const t = useT();
   const closeModalFunction = useCallback(async () => {
     if (modal.askClose) {
       const open = await decision.open();
@@ -122,11 +124,11 @@ export const Component: FC<{
   useHotkeys(
     'Escape',
     () => {
-      if (isLast) {
+      if (isLast && modal.closeOnEscape !== false) {
         closeModalFunction();
       }
     },
-    [isLast, closeModalFunction]
+    [isLast, modal.closeOnEscape, closeModalFunction]
   );
 
   if (modal.removeLayout) {
@@ -137,7 +139,7 @@ export const Component: FC<{
           !modal.fullScreen
             ? 'pb-[50px] min-w-full min-h-full'
             : 'w-full h-full',
-          'fixed flex left-0 top-0 bg-popup transition-all animate-fadeIn overflow-y-auto text-newTextColor',
+          'fixed inset-0 flex bg-popup transition-all animate-fadeIn overflow-y-auto overscroll-contain text-newTextColor',
           !isLast && '!overflow-hidden'
         )}
       >
@@ -151,9 +153,9 @@ export const Component: FC<{
           >
             <div
               className={clsx(
-                modal.fullScreen ? 'w-full h-full flex-1' : 'mx-auto py-[48px]'
+                modal.fullScreen ? 'flex-1 min-w-0 w-full h-full' : 'mx-auto max-w-[calc(100%_-_1.5rem)] py-4 sm:py-[48px]'
               )}
-              {...(modal.size && { style: { width: modal.size } })}
+              {...(!modal.fullScreen && modal.size && { style: { width: modal.size } })}
             >
               {typeof modal.children === 'function'
                 ? modal.children(closeModalFunction)
@@ -171,7 +173,7 @@ export const Component: FC<{
         onClick={closeModalFunction}
         style={{ zIndex }}
         className={clsx(
-          'fixed flex left-0 top-0 min-w-full min-h-full bg-popup transition-all animate-fadeIn overflow-y-auto text-newTextColor',
+          'fixed inset-0 flex bg-popup transition-all animate-fadeIn overflow-y-auto overscroll-contain text-newTextColor',
           !modal.fullScreen && 'pb-[50px]'
         )}
       >
@@ -187,8 +189,8 @@ export const Component: FC<{
               !modal.fullScreen
                 ? modal.top
                   ? ''
-                  : 'min-h-full pt-[100px] pb-[100px]'
-                : 'h-screen',
+                  : 'min-h-full py-4 sm:py-[100px]'
+                : 'h-dvh',
               modal.size && modal.height
                 ? 'flex justify-center items-center'
                 : 'top-0 left-0'
@@ -196,30 +198,33 @@ export const Component: FC<{
           >
             <div
               className={clsx(
-                !modal.removeLayout && 'gap-[40px] p-[32px]',
-                'bg-newBgColorInner mx-auto flex flex-col w-fit rounded-[24px] relative',
-                modal.size ? '' : 'min-w-[600px]',
+                !modal.removeLayout && 'gap-4 p-4 sm:gap-[40px] sm:p-[32px]',
+                'relative mx-auto flex max-w-[calc(100%_-_1.5rem)] flex-col rounded-[16px] bg-newBgColorInner sm:rounded-[24px]',
+                modal.size ? '' : 'w-full sm:w-fit sm:min-w-[min(600px,calc(100%_-_1.5rem))]',
                 modal.fullScreen && 'h-full'
               )}
               {...((!!modal.size || !!modal.height || !!modal.maxSize) && {
                 style: {
                   ...(modal.size ? { width: modal.size } : {}),
                   ...(modal.height ? { height: modal.height } : {}),
-                  ...(modal.maxSize ? { maxWidth: modal.maxSize } : {}),
+                  ...(modal.maxSize
+                    ? { maxWidth: `min(${typeof modal.maxSize === 'number' ? `${modal.maxSize}px` : modal.maxSize}, calc(100% - 1.5rem))` }
+                    : {}),
                 },
               })}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center">
-                <div className="text-[24px] font-[600] flex-1">
+                <div className="min-w-0 flex-1 break-words text-xl font-[600] sm:text-[24px]">
                   {modal.title}
                 </div>
                 {typeof modal.withCloseButton === 'undefined' ||
                 modal.withCloseButton ? (
                   <div className="cursor-pointer">
                     <button
-                      className="outline-none absolute end-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-tableBorder focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70"
                       type="button"
+                      aria-label={t('close', 'Close')}
                       onClick={closeModalFunction}
                     >
                       <svg

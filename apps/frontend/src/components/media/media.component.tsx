@@ -823,9 +823,9 @@ export const MultiMediaComponent: FC<{
             </ReactSortable>
           )}
         </div>
-        <div className="flex gap-[8px] px-[12px] border-t border-newColColor w-full b1 text-textColor">
+        <div className="b1 flex w-full min-w-0 flex-wrap items-center gap-x-2 border-t border-newColColor px-2 text-textColor sm:px-3">
           {!mediaNotAvailable && (
-            <div className="flex py-[10px] b2 items-center gap-[4px]">
+            <div className="b2 flex min-w-0 flex-wrap items-center gap-1 py-2">
               <div
                 onClick={showModal}
                 className="cursor-pointer h-[30px] rounded-[6px] justify-center items-center flex bg-newColColor px-[8px]"
@@ -864,17 +864,17 @@ export const MultiMediaComponent: FC<{
             </div>
           )}
           {!mediaNotAvailable && (
-            <div className="text-newColColor h-full flex items-center">
+            <div className="hidden h-full items-center text-newColColor sm:flex">
               <VerticalDividerIcon />
             </div>
           )}
           {!!toolBar && (
-            <div className="flex py-[10px] b2 items-center gap-[4px]">
+            <div className="b2 flex min-w-0 items-center gap-1 py-2">
               {toolBar}
             </div>
           )}
           {information && (
-            <div className="flex-1 justify-end flex py-[10px] b2 items-center gap-[4px]">
+            <div className="b2 flex min-w-fit flex-1 items-center justify-end gap-1 py-2">
               {information}
             </div>
           )}

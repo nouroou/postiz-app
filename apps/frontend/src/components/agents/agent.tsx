@@ -22,6 +22,7 @@ import { Integration } from '@prisma/client';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useMediaQuery } from '@mantine/hooks';
 
 export const MediaPortal: FC<{
   media: { path: string; id: string }[];
@@ -72,6 +73,10 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
   }, []);
 
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+  const isDesktop = useMediaQuery('(min-width: 1024px)', undefined, {
+    getInitialValueInEffect: false,
+  });
+  const collapsed = isDesktop && collapseMenu === '1';
 
   const { data } = useSWR('integrations', load, {
     revalidateOnFocus: false,
@@ -107,18 +112,18 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
   return (
     <div
       className={clsx(
-        'trz bg-newBgColorInner flex flex-col gap-[15px] transition-all relative',
-        collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
+        'trz relative flex w-full min-w-0 shrink-0 flex-col gap-[15px] bg-newBgColorInner transition-all lg:w-[260px]',
+        collapsed && 'group sidebar lg:w-[100px]'
       )}
     >
-      <div className="absolute top-0 start-0 w-full h-full p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+      <div className="max-h-52 w-full overflow-auto p-3 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor lg:absolute lg:top-0 lg:start-0 lg:h-full lg:max-h-none lg:p-[20px]">
         <div className="flex items-center">
           <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500] mb-[15px]">
             {t('select_channels', 'Select Channels')}
           </h2>
           <div
             onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-            className="-mt-3 group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+            className="-mt-3 hidden group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] lg:flex items-center justify-center cursor-pointer select-none"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -203,7 +208,7 @@ export const Agent: FC<{ children: ReactNode }> = ({ children }) => {
   return (
     <PropertiesContext.Provider value={{ properties }}>
       <AgentList onChange={setProperties} />
-      <div className="bg-newBgColorInner flex flex-1">{children}</div>
+      <div className="order-1 flex min-h-[28rem] min-w-0 flex-1 bg-newBgColorInner lg:order-none">{children}</div>
       <Threads />
     </PropertiesContext.Provider>
   );
@@ -224,11 +229,10 @@ const Threads: FC = () => {
   return (
     <div
       className={clsx(
-        'trz bg-newBgColorInner flex flex-col gap-[15px] transition-all relative',
-        'w-[260px]'
+        'trz relative flex w-full min-w-0 shrink-0 flex-col gap-[15px] bg-newBgColorInner transition-all lg:w-[260px]'
       )}
     >
-      <div className="absolute top-0 start-0 w-full h-full p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+      <div className="max-h-52 w-full overflow-auto p-3 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor lg:absolute lg:top-0 lg:start-0 lg:h-full lg:max-h-none lg:p-[20px]">
         <div className="mb-[15px] justify-center flex group-[.sidebar]:pb-[15px]">
           <Link
             href={`/agents`}

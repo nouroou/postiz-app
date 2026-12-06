@@ -26,6 +26,7 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import useCookie from 'react-use-cookie';
 import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
+import { useMediaQuery } from '@mantine/hooks';
 
 export const SVGLine = () => {
   return (
@@ -360,6 +361,11 @@ export const LaunchesComponent = () => {
   const t = useT();
   const [reload, setReload] = useState(false);
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+  const [channelsOpen, setChannelsOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 1024px)', undefined, {
+    getInitialValueInEffect: false,
+  });
+  const collapsed = isDesktop && collapseMenu === '1';
   const [mode] = useCookie('mode', 'dark');
   const { isLoading, data: integrations, mutate } = useIntegrationList();
 
@@ -499,20 +505,23 @@ export const LaunchesComponent = () => {
       <CalendarWeekProvider integrations={sortedIntegrations}>
         <div
           className={clsx(
-            'flex relative flex-col',
-            collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
+            'relative flex w-full min-w-0 shrink-0 flex-col lg:w-[260px]',
+            collapsed && 'group sidebar lg:w-[100px]'
           )}
         >
           <div
             className={clsx(
-              'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
+              'flex w-full min-w-0 flex-col gap-3 bg-newBgColorInner p-3 lg:absolute lg:start-0 lg:top-0 lg:h-full lg:gap-[15px] lg:overflow-x-hidden lg:overflow-y-auto lg:p-[20px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
             )}
           >
-            <div className="flex items-center">
+            <div className="hidden items-center lg:flex">
               <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
                 {t('channels')}
               </h2>
-              <div
+              <button
+                type="button"
+                aria-label={collapsed ? t('expand_channels', 'Expand channels') : t('collapse_channels', 'Collapse channels')}
+                aria-expanded={!collapsed}
                 onClick={() =>
                   setCollapseMenu(collapseMenu === '1' ? '0' : '1')
                 }
@@ -533,19 +542,35 @@ export const LaunchesComponent = () => {
                     strokeLinejoin="round"
                   />
                 </svg>
-              </div>
+              </button>
             </div>
-            <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
+            <div className="flex flex-wrap gap-2 lg:flex-col group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
               <AddProviderButton update={() => update(true)} />
-              <div className="flex gap-[8px] group-[.sidebar]:flex-col">
+              <div className="flex flex-1 gap-2 group-[.sidebar]:flex-col">
                 {sortedIntegrations?.length > 0 && <NewPost />}
                 {sortedIntegrations?.length > 0 &&
                   user?.tier?.ai &&
                   billingEnabled && <GeneratorComponent />}
               </div>
             </div>
-            <div className="gap-[32px] flex flex-col select-none flex-1">
-              {sortedIntegrations.length === 0 && collapseMenu === '0' && (
+            <button
+              type="button"
+              aria-expanded={channelsOpen}
+              aria-controls="calendar-channels"
+              onClick={() => setChannelsOpen((open) => !open)}
+              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-start text-sm hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 lg:hidden"
+            >
+              <span>{t('channels')} ({sortedIntegrations.length})</span>
+              <OpenClose isOpen={channelsOpen} />
+            </button>
+            <div
+              id="calendar-channels"
+              className={clsx(
+                'flex-1 flex-col gap-4 select-none lg:flex lg:gap-[32px]',
+                channelsOpen ? 'flex' : 'hidden'
+              )}
+            >
+              {sortedIntegrations.length === 0 && !collapsed && (
                 <div className="flex-1 max-h-[500px] justify-center items-center flex">
                   <div className="flex flex-col gap-[12px] text-center">
                     <img
@@ -568,7 +593,7 @@ export const LaunchesComponent = () => {
               )}
               {menuIntegrations.map((menu) => (
                 <MenuGroupComponent
-                  collapsed={collapseMenu === '1'}
+                  collapsed={collapsed}
                   changeItemGroup={changeItemGroup}
                   key={menu.name}
                   group={menu}
@@ -580,7 +605,7 @@ export const LaunchesComponent = () => {
                 />
               ))}
             </div>
-            <div className="mt-[5px] text-center flex flex-col">
+            <div className="mt-[5px] hidden flex-col text-center lg:flex">
               {billingEnabled && user?.isLifetime && (
                 <div>{capitalize(user?.tier?.current || '')} tier</div>
               )}
@@ -592,9 +617,9 @@ export const LaunchesComponent = () => {
             </div>
           </div>
         </div>
-        <div className="bg-newBgColorInner flex-1 flex-col flex p-[20px] gap-[12px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 bg-newBgColorInner p-3 lg:p-[20px]">
           <Filters />
-          <div className="flex-1 flex">
+          <div className="flex min-h-[24rem] min-w-0 flex-1">
             <Calendar />
           </div>
         </div>

@@ -360,9 +360,14 @@ export const WeekView = () => {
 
   return (
     <div className="flex flex-col text-textColor flex-1">
-      <div className="flex-1 relative">
-        <div className="grid [grid-template-columns:136px_repeat(7,_minmax(0,_1fr))] gap-[4px] rounded-[10px] absolute h-full start-0 top-0 w-full overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-          <div className="z-10 bg-newTableHeader flex justify-center items-center flex-col h-[62px] rounded-[8px] sticky top-0"></div>
+      <div className="relative min-w-0 flex-1">
+        <div
+          role="region"
+          aria-label={t('week_calendar', 'Week calendar')}
+          tabIndex={0}
+          className="absolute inset-0 grid [grid-template-columns:72px_repeat(7,_minmax(108px,_1fr))] gap-1 overflow-auto rounded-[10px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor xl:[grid-template-columns:112px_repeat(7,_minmax(108px,_1fr))]"
+        >
+          <div className="sticky start-0 top-0 z-30 h-[62px] rounded-lg bg-newTableHeader" />
           {localizedDays.map((day, index) => (
             <div
               key={day.name}
@@ -387,7 +392,7 @@ export const WeekView = () => {
           ))}
           {hours.map((hour) => (
             <Fragment key={hour}>
-              <div className="p-2 pe-4 text-center items-center justify-center flex text-[14px] text-newTableText">
+              <div className="sticky start-0 z-10 flex items-center justify-center bg-newBgColorInner p-1 text-center text-xs text-newTableText xl:p-2 xl:text-[14px]">
                 {convertTimeFormatBasedOnLocality(hour)}
               </div>
               {localizedDays.map((day, indexDay) => (
@@ -460,7 +465,12 @@ export const MonthView = () => {
   return (
     <div className="flex flex-col text-textColor flex-1">
       <div className="flex-1 flex relative">
-        <div className="grid grid-cols-7 grid-rows-[62px_auto] gap-[4px] rounded-[10px] absolute start-0 top-0 overflow-auto w-full h-full scrollbar scrollbar-thumb-tableBorder scrollbar-track-secondary">
+        <div
+          role="region"
+          aria-label={t('month_calendar', 'Month calendar')}
+          tabIndex={0}
+          className="absolute inset-0 grid grid-cols-[repeat(7,minmax(96px,1fr))] grid-rows-[62px_auto] gap-1 overflow-auto rounded-[10px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 scrollbar scrollbar-thumb-tableBorder scrollbar-track-secondary"
+        >
           {localizedDays.map((day) => (
             <div
               key={day}

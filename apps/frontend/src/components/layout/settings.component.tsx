@@ -117,13 +117,15 @@ export const SettingsPopup: FC<{
 
   return (
     <>
-      <div className="bg-newBgColorInner p-[20px] flex flex-col transition-all w-[260px]">
-        <div className="flex flex-1 flex-col gap-[15px]">
+      <div className="flex w-full min-w-0 shrink-0 flex-col bg-newBgColorInner p-3 lg:w-[260px] lg:p-[20px]">
+        <div className="flex flex-1 flex-wrap gap-2 lg:flex-col lg:gap-[15px]">
           {list.map(({ tab: tabKey, label }) => (
-            <div
+            <button
+              type="button"
               key={tabKey}
+              aria-pressed={tabKey === tab}
               className={clsx(
-                'cursor-pointer flex items-center gap-[12px] group/profile hover:bg-boxHover rounded-e-[8px]',
+                'group/profile flex min-h-11 items-center gap-2 rounded-lg pe-2 text-start hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 lg:gap-[12px]',
                 tabKey === tab && 'bg-boxHover'
               )}
               onClick={() => setTab(tabKey)}
@@ -137,7 +139,7 @@ export const SettingsPopup: FC<{
                 <SVGLine />
               </div>
               {label}
-            </div>
+            </button>
           ))}
         </div>
         <div>
@@ -148,7 +150,7 @@ export const SettingsPopup: FC<{
           )}
         </div>
       </div>
-      <div className="bg-newBgColorInner flex-1 flex-col flex p-[20px] gap-[12px]">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 bg-newBgColorInner p-3 lg:p-[20px]">
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(submit)}>
             {!!getRef && (
@@ -225,7 +227,7 @@ export const SettingsComponent = () => {
     }
     settings.openModal({
       children: (
-        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] border border-customColor6 bg-sixth p-[16px] w-[500px] mx-auto">
+        <div className="relative mx-auto flex w-full max-w-[500px] flex-1 flex-col gap-5 rounded border border-customColor6 bg-sixth p-4">
           <SettingsPopup />
         </div>
       ),

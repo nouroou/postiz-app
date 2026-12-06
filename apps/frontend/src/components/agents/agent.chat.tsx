@@ -169,7 +169,7 @@ const Message: FC<UserMessageProps> = (props) => {
   }, [props.message?.content]);
   return (
     <div
-      className="copilotKitMessage copilotKitUserMessage min-w-[300px]"
+      className="copilotKitMessage copilotKitUserMessage min-w-0 sm:min-w-[300px]"
       dangerouslySetInnerHTML={{ __html: convertContentToImagesAndVideo }}
     />
   );

@@ -311,13 +311,16 @@ export const useMenuItem = () => {
   };
 };
 
-export const TopMenu: FC = () => {
+export const TopMenu: FC<{
+  compact?: boolean;
+  onNavigate?: () => void;
+}> = ({ compact, onNavigate }) => {
   const user = useUser();
   const { firstMenu, secondMenu } = useMenuItem();
   const { isGeneral, billingEnabled } = useVariables();
   return (
     <>
-      <div className="flex flex-1 flex-col minCustom:gap-[16px] blurMe">
+      <div className={compact ? 'flex flex-col gap-1' : 'flex flex-1 flex-col minCustom:gap-[16px] blurMe'}>
         {
           // @ts-ignore
           user?.orgId &&
@@ -346,11 +349,13 @@ export const TopMenu: FC = () => {
                   icon={item.icon}
                   key={item.name}
                   onClick={item.onClick}
+                  compact={compact}
+                  onNavigate={onNavigate}
                 />
               ))
         }
       </div>
-      <div className="flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
+      <div className={compact ? 'mt-3 flex flex-col gap-1 border-t border-newTableBorder pt-3' : 'flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe'}>
         {secondMenu
           .filter((f) => {
             if (f.hide) {
@@ -374,6 +379,8 @@ export const TopMenu: FC = () => {
               icon={item.icon}
               key={item.name}
               onClick={item.onClick}
+              compact={compact}
+              onNavigate={onNavigate}
             />
           ))}
       </div>

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { ReactNode, useCallback } from 'react';
+import React, { ReactNode, useCallback, useState } from 'react';
+import { Drawer } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { Logo } from '@gitroom/frontend/components/new-layout/logo';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 const ModeComponent = dynamic(
@@ -42,6 +44,7 @@ import { PreConditionComponent } from '@gitroom/frontend/components/layout/pre-c
 import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/sentry.feedback.component';
 import { FirstBillingComponent } from '@gitroom/frontend/components/billing/first.billing.component';
 import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 const jakartaSans = Plus_Jakarta_Sans({
   weight: ['600', '500', '700'],
@@ -51,6 +54,10 @@ const jakartaSans = Plus_Jakarta_Sans({
 
 export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const fetch = useFetch();
+  const t = useT();
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const desktop = useMediaQuery('(min-width: 1024px)');
+  const closeNavigation = () => setNavigationOpen(false);
 
   const { backendUrl, billingEnabled, isGeneral } = useVariables();
 
@@ -90,7 +97,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
             <ContinueProvider />
             <div
               className={clsx(
-                'flex flex-col min-h-screen min-w-screen text-newTextColor p-[12px]',
+                'flex min-h-dvh w-full min-w-0 flex-col p-2 text-newTextColor lg:p-[12px]',
                 jakartaSans.className
               )}
             >
@@ -100,9 +107,9 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
               ) : (
                 <>
                   <AnnouncementBanner />
-                  <div className="flex-1 flex gap-[8px]">
+                  <div className="flex min-w-0 flex-1 gap-[8px]">
                     <Support />
-                    <div className="flex flex-col bg-newBgColorInner w-[80px] rounded-[12px]">
+                    <div className="hidden w-[80px] shrink-0 flex-col rounded-[12px] bg-newBgColorInner lg:flex">
                       <div
                         id="left-menu"
                         className={clsx(
@@ -116,27 +123,55 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                         </div>
                       </div>
                     </div>
-                    <div className="flex-1 bg-newBgLineColor rounded-[12px] overflow-hidden flex flex-col gap-[1px] blurMe">
-                      <div className="flex bg-newBgColorInner h-[80px] px-[20px] items-center">
-                        <div className="text-[24px] font-[600] flex flex-1">
+                    <div className="blurMe flex min-w-0 flex-1 flex-col gap-px overflow-hidden rounded-[12px] bg-newBgLineColor">
+                      <header className="flex min-h-[56px] flex-wrap items-center gap-x-2 bg-newBgColorInner px-2 py-1 lg:h-[80px] lg:flex-nowrap lg:px-[20px] lg:py-0">
+                        <button
+                          type="button"
+                          aria-label={t('open_navigation', 'Open navigation')}
+                          aria-expanded={navigationOpen}
+                          onClick={() => setNavigationOpen(true)}
+                          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 lg:hidden"
+                        >
+                          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                          </svg>
+                        </button>
+                        <Drawer
+                          opened={navigationOpen && !desktop}
+                          onClose={closeNavigation}
+                          title={t('navigation', 'Navigation')}
+                          size="min(320px, 90vw)"
+                          classNames={{
+                            drawer: '!bg-newBgColorInner !text-newTextColor',
+                            header: '!bg-newBgColorInner !text-newTextColor',
+                            title: '!font-semibold',
+                          }}
+                        >
+                          <nav aria-label={t('navigation', 'Navigation')}>
+                            <TopMenu compact onNavigate={closeNavigation} />
+                          </nav>
+                        </Drawer>
+                        <div className="flex min-w-0 flex-1 text-lg font-[600] lg:text-[24px]">
                           <Title />
                         </div>
-                        <div className="flex gap-[20px] text-textItemBlur">
+                        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 text-textItemBlur lg:flex-nowrap lg:gap-[20px]">
                           <StreakComponent />
-                          <div className="w-[1px] h-[20px] bg-blockSeparator" />
+                          <div className="hidden h-[20px] w-px bg-blockSeparator lg:block" />
                           <OrganizationSelector />
                           <div className="hover:text-newTextColor">
                             <ModeComponent />
                           </div>
-                          <div className="w-[1px] h-[20px] bg-blockSeparator" />
+                          <div className="hidden h-[20px] w-px bg-blockSeparator lg:block" />
                           <LanguageComponent />
                           <ChromeExtensionComponent />
-                          <div className="w-[1px] h-[20px] bg-blockSeparator" />
+                          <div className="hidden h-[20px] w-px bg-blockSeparator lg:block" />
                           <AttachToFeedbackIcon />
                           <NotificationComponent />
                         </div>
-                      </div>
-                      <div className="flex flex-1 gap-[1px]">{children}</div>
+                      </header>
+                      <main className="flex min-w-0 flex-1 flex-col gap-px lg:flex-row">
+                        {children}
+                      </main>
                     </div>
                   </div>
                 </>

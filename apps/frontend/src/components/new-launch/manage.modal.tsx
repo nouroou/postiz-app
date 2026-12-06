@@ -53,6 +53,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   const toaster = useToaster();
   const modal = useModals();
   const [showSettings, setShowSettings] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const { data: shortlinkPreferenceData } = useShortlinkPreference();
 
   const { addEditSets, mutate, customClose, dummy } = props;
@@ -439,26 +440,50 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   );
 
   return (
-    <div className="w-full h-full flex-1 p-[40px] flex relative">
-      <div className="flex flex-1 bg-newBgColorInner rounded-[20px] flex-col">
-        <div className="flex-1 flex">
-          <div className="flex flex-col flex-1 border-e border-newBorder">
-            <div className="bg-newBgColor h-[65px] rounded-s-[20px] !rounded-b-[0] flex items-center gap-[12px] px-[20px] text-[20px] font-[600]">
+    <div className="relative flex h-full w-full min-w-0 flex-1 sm:p-3 xl:p-[40px]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-newBgColorInner sm:rounded-[20px]">
+        <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-newBorder px-3 xl:hidden">
+          <h2 className="min-w-0 flex-1 break-words text-base font-semibold">
+            {showPreview ? t('post_preview', 'Post Preview') : t('create_post_title', 'Create Post')}
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowPreview((visible) => !visible)}
+            aria-pressed={showPreview}
+            className="min-h-11 shrink-0 rounded-lg bg-btnSimple px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70"
+          >
+            {showPreview ? t('edit', 'Edit') : t('preview', 'Preview')}
+          </button>
+          <button
+            type="button"
+            aria-label={t('close', 'Close')}
+            onClick={askClose}
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <div className={clsx(
+            'min-w-0 flex-1 flex-col xl:flex xl:border-e xl:border-newBorder',
+            showPreview ? 'hidden' : 'flex'
+          )}>
+            <div className="hidden h-[65px] shrink-0 items-center gap-[12px] rounded-ss-[20px] bg-newBgColor px-[20px] text-[20px] font-[600] xl:flex">
               {t('create_post_title', 'Create Post')}
               <CreationMethodBadge
                 creationMethod={existingData?.posts?.[0]?.creationMethod}
                 size="sm"
               />
             </div>
-            <div className="flex-1 flex flex-col gap-[16px]">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 xl:gap-[16px]">
               <div
                 className={clsx('flex-1 relative', showSettings && 'hidden')}
               >
                 <div
                   id="social-content"
-                  className="gap-[32px] flex flex-col pe-[8px] pt-[20px] ps-[20px] absolute top-0 left-0 w-full h-full overflow-x-hidden overflow-y-scroll scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
+                  className="absolute inset-0 flex min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto p-3 scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner xl:gap-[32px] xl:pe-[8px] xl:pt-[20px] xl:ps-[20px]"
                 >
-                  <div className="flex w-full">
+                  <div className="flex w-full min-w-0 flex-wrap gap-2 xl:flex-nowrap">
                     <div className="flex flex-1">
                       <PicksSocialsComponent toolTip={true} />
                     </div>
@@ -489,7 +514,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               <div
                 id="wrapper-settings"
                 className={clsx(
-                  'pb-[20px] px-[20px] select-none',
+                  'select-none px-3 pb-3 xl:px-[20px] xl:pb-[20px]',
                   showSettings && 'flex-1 flex pt-[20px]',
                   current === 'global' && 'hidden'
                 )}
@@ -532,8 +557,11 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               </div>
             </div>
           </div>
-          <div className="w-[580px] flex flex-col">
-            <div className="bg-newBgColor h-[65px] rounded-e-[20px] !rounded-b-[0] flex items-center px-[20px] text-[20px] font-[600]">
+          <div className={clsx(
+            'min-w-0 flex-1 flex-col xl:flex xl:w-[min(45%,580px)] xl:flex-none',
+            showPreview ? 'flex' : 'hidden'
+          )}>
+            <div className="hidden h-[65px] shrink-0 items-center rounded-se-[20px] bg-newBgColor px-[20px] text-[20px] font-[600] xl:flex">
               <div className="flex-1">{t('post_preview', 'Post Preview')}</div>
               <div className="cursor-pointer">
                 <CloseIcon onClick={askClose} className="text-[#A3A3A3]" />
@@ -542,15 +570,15 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             <div className="flex-1 relative">
               <Scrollable
                 scrollClasses="!pe-[20px]"
-                className="absolute top-0 p-[20px] pe-[8px] left-0 w-full h-full overflow-x-hidden overflow-y-scroll scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
+                className="absolute inset-0 overflow-x-hidden overflow-y-auto p-3 scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner xl:p-[20px] xl:pe-[8px]"
               >
                 <ShowAllProviders ref={ref} />
               </Scrollable>
             </div>
           </div>
         </div>
-        <div className="select-none h-[84px] py-[20px] border-t border-newBorder flex items-center">
-          <div className="flex-1 flex ps-[20px] gap-[8px]">
+        <div className="flex shrink-0 select-none flex-col gap-2 border-t border-newBorder px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] xl:min-h-[84px] xl:flex-row xl:items-center xl:px-[20px] xl:py-[20px]">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             {!dummy && (
               <TagsComponent
                 name="tags"
@@ -566,7 +594,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               <RepeatComponent repeat={repeater} onChange={setRepeater} />
             )}
           </div>
-          <div className="pe-[20px] flex items-center justify-end gap-[8px]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
             {existingData?.integration && (
               <button
                 onClick={deletePost}
@@ -585,7 +613,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   selectedIntegrations.length === 0 || loading || locked
                 }
                 onClick={schedule('draft')}
-                className="relative cursor-pointer disabled:cursor-not-allowed px-[20px] h-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] text-[15px] font-[600]"
+                className="relative flex min-h-11 items-center justify-center rounded-lg bg-btnSimple px-2.5 text-sm font-[600] disabled:cursor-not-allowed xl:px-[20px] xl:text-[15px]"
               >
                 {loading && (
                   <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
@@ -599,7 +627,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             )}
             {addEditSets && (
               <button
-                className="text-white text-[15px] font-[600] min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
+                className="btnSub flex min-h-11 items-center justify-center gap-2 rounded-lg bg-btnPrimary px-3 text-sm font-[600] text-white disabled:cursor-not-allowed disabled:opacity-80 xl:min-w-[180px]"
                 disabled={
                   selectedIntegrations.length === 0 || loading || locked
                 }
@@ -609,13 +637,13 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               </button>
             )}
             {!addEditSets && (
-              <div className="group cursor-pointer relative">
+              <div className="group relative flex min-w-0 flex-wrap gap-2">
                 <button
                   disabled={
                     selectedIntegrations.length === 0 || loading || locked
                   }
                   onClick={schedule('schedule')}
-                  className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
+                  className="btnSub relative flex min-h-11 items-center justify-center gap-2 rounded-lg bg-btnPrimary px-3 text-white disabled:cursor-not-allowed disabled:opacity-80 xl:min-w-[180px] xl:ps-[20px] xl:pe-[16px]"
                 >
                   {loading && (
                     <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
@@ -624,7 +652,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   )}
                   <div
                     className={clsx(
-                      'text-[15px] font-[600]',
+                      'text-sm font-[600] xl:text-[15px]',
                       loading && 'invisible'
                     )}
                   >
@@ -639,7 +667,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                       : t('update', 'Update')}
                   </div>
                   {!dummy && (
-                    <div className="flex justify-center items-center h-[20px] w-[20px] pt-[4px] arrow-change">
+                    <div className="arrow-change hidden h-5 w-5 items-center justify-center pt-1 xl:flex">
                       <DropdownArrowSmallIcon className="group-hover:rotate-180 text-white" />
                     </div>
                   )}
@@ -651,11 +679,11 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                     disabled={
                       selectedIntegrations.length === 0 || loading || locked
                     }
-                    className="rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 hidden group-hover:flex absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-newBgColorInner"
+                    className="z-[300] flex min-h-11 items-center rounded-lg bg-newBgColorInner disabled:cursor-not-allowed disabled:opacity-50 xl:absolute xl:bottom-full xl:-start-3 xl:hidden xl:w-[206px] xl:p-3 xl:group-hover:flex xl:group-focus-within:flex"
                   >
-                    <div className="text-white rounded-[8px] bg-[#D82D7E] h-[44px] w-full flex justify-center items-center post-now">
+                    <span className="post-now flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--new-ai-btn)] px-3 text-sm text-white">
                       {t('post_now', 'Post Now')}
-                    </div>
+                    </span>
                   </button>
                 )}
               </div>

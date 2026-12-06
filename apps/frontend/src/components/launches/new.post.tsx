@@ -77,7 +77,7 @@ export const NewPost = () => {
   return (
     <button
       onClick={createAPost}
-      className="text-white flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-md bg-btnPrimary flex justify-center items-center gap-[5px] outline-none"
+      className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-btnPrimary px-2 py-1 text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 sm:px-4 group-[.sidebar]:p-0"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -95,7 +95,7 @@ export const NewPost = () => {
           strokeLinejoin="round"
         />
       </svg>
-      <div className="flex-1 text-start text-[14px] group-[.sidebar]:hidden">
+      <div className="text-center text-sm group-[.sidebar]:hidden lg:flex-1 lg:text-start">
         {t('create_new_post', 'Create Post')}
       </div>
     </button>

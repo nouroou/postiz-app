@@ -126,7 +126,7 @@ export const ThirdPartyListComponent: FC<{ reload: () => void }> = (props) => {
   );
 
   return (
-    <div className="grid grid-cols-4 gap-[10px] justify-items-center justify-center">
+    <div className="grid min-w-0 grid-cols-2 justify-center justify-items-center gap-[10px] sm:grid-cols-3 xl:grid-cols-4">
       {data?.map((p: any) => (
         <div
           onClick={addApiKey(p.title, p.identifier)}
