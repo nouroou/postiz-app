@@ -76,8 +76,8 @@ const ShortlinkPreferenceComponent = () => {
       <div className="mt-[4px]">
         {t('shortlink_settings', 'Shortlink Settings')}
       </div>
-      <div className="flex items-center justify-between gap-[24px]">
-        <div className="flex flex-col flex-1">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div className="text-[14px]">
             {t('shortlink_preference', 'Shortlink Preference')}
           </div>
@@ -88,9 +88,10 @@ const ShortlinkPreferenceComponent = () => {
             )}
           </div>
         </div>
-        <div className="w-[200px]">
+        <div className="w-full sm:w-[200px]">
           <Select
             name="shortlink"
+            aria-label={t('shortlink_preference', 'Shortlink Preference')}
             label=""
             disableForm={true}
             hideErrors={true}

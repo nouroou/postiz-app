@@ -64,7 +64,7 @@ export const ThirdPartyMenuComponent: FC<{
       {show && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`absolute top-[100%] start-0 p-[8px] px-[20px] bg-fifth flex flex-col gap-[16px] z-[100] rounded-[8px] border border-tableBorder text-nowrap`}
+          className={`absolute top-full end-0 lg:start-0 lg:end-auto p-[8px] px-[20px] bg-fifth flex flex-col gap-[16px] z-[100] rounded-[8px] border border-tableBorder text-nowrap`}
         >
           <div
             className="flex gap-[12px] items-center"
@@ -116,18 +116,21 @@ export const ThirdPartyComponent = () => {
     <>
       <div
         className={clsx(
-          'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all',
-          collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
+          'flex w-full min-w-0 shrink-0 flex-col gap-[15px] bg-newBgColorInner p-4 transition-all lg:p-5',
+          collapseMenu === '1' ? 'group sidebar lg:w-[100px]' : 'lg:w-[260px]'
         )}
       >
         <div className="flex gap-[12px] flex-col">
           <div className="flex items-center">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
+            <h2 className="lg:group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
               {t('integrations')}
             </h2>
-            <div
+            <button
+              type="button"
+              aria-label={collapseMenu === '1' ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={collapseMenu !== '1'}
               onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+              className="hidden size-6 items-center justify-center rounded-md bg-btnSimple text-btnText lg:flex group-[.sidebar]:mx-auto group-[.sidebar]:rotate-180"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -144,7 +147,7 @@ export const ThirdPartyComponent = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-            </div>
+            </button>
           </div>
           <div className="flex flex-col gap-[10px]">
             <div className="flex-1 flex flex-col gap-[14px]">
@@ -154,7 +157,9 @@ export const ThirdPartyComponent = () => {
                 )}
               >
                 {!isLoading && !data?.length ? (
-                  <div>No Integrations Yet</div>
+                  <div className="lg:group-[.sidebar]:sr-only">
+                    No Integrations Yet
+                  </div>
                 ) : (
                   data?.map((p: any) => (
                     <div
@@ -184,7 +189,7 @@ export const ThirdPartyComponent = () => {
                         // @ts-ignore
                         role="Handle"
                         className={clsx(
-                          'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden'
+                          'min-w-0 flex-1 truncate lg:group-[.sidebar]:hidden'
                         )}
                         data-tooltip-id="tooltip"
                         data-tooltip-content={p.title}
@@ -200,7 +205,7 @@ export const ThirdPartyComponent = () => {
           </div>
         </div>
       </div>
-      <div className="bg-newBgColorInner flex-1 flex-col flex p-[20px] gap-[12px]">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 bg-newBgColorInner p-4 lg:p-5">
         <ThirdPartyListComponent reload={mutate} />
       </div>
     </>

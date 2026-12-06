@@ -116,7 +116,6 @@ export const ThirdPartyListComponent: FC<{ reload: () => void }> = (props) => {
     (title: string, identifier: string) => () => {
       modals.openModal({
         title: `Add API key for ${title}`,
-        withCloseButton: false,
         children: (
           <ApiModal identifier={identifier} title={title} update={reload} />
         ),
@@ -126,12 +125,12 @@ export const ThirdPartyListComponent: FC<{ reload: () => void }> = (props) => {
   );
 
   return (
-    <div className="grid min-w-0 grid-cols-2 justify-center justify-items-center gap-[10px] sm:grid-cols-3 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 gap-[10px] [@media(min-width:480px)_and_(max-width:639px)]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
       {data?.map((p: any) => (
         <div
           onClick={addApiKey(p.title, p.identifier)}
           key={p.identifier}
-          className="w-full h-full p-[20px] min-h-[100px] text-[14px] bg-newTableHeader hover:bg-newTableBorder rounded-[8px] transition-all text-textColor relative flex flex-col gap-[15px] cursor-pointer"
+          className="relative flex min-w-0 cursor-pointer flex-col gap-[15px] rounded-[8px] bg-newTableHeader p-5 text-[14px] text-textColor transition-all hover:bg-newTableBorder"
         >
           <div>
             <img
@@ -139,10 +138,12 @@ export const ThirdPartyListComponent: FC<{ reload: () => void }> = (props) => {
               src={`/icons/third-party/${p.identifier}.png`}
             />
           </div>
-          <div className="whitespace-pre-wrap text-left text-lg">{p.title}</div>
-          <div className="whitespace-pre-wrap text-left">{p.description}</div>
-          <div className="w-full flex">
-            <Button className="w-full">Add</Button>
+          <div className="break-words whitespace-pre-wrap text-start text-lg">
+            {p.title}
+          </div>
+          <div className="break-words whitespace-pre-wrap text-start">{p.description}</div>
+          <div className="mt-auto flex w-full">
+            <Button className="min-h-11 w-full">Add</Button>
           </div>
         </div>
       ))}

@@ -149,7 +149,7 @@ export const PlatformAnalytics = () => {
         <div>
           <img src="/peoplemarketplace.svg" />
         </div>
-        <div className="text-[48px]">
+        <div className="text-center text-2xl lg:text-[48px]">
           {t('can_t_show_analytics_yet', "Can't show analytics yet")}
           <br />
           {t(
@@ -174,18 +174,21 @@ export const PlatformAnalytics = () => {
     <>
       <div
         className={clsx(
-          'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all',
-          collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
+          'flex w-full min-w-0 shrink-0 flex-col gap-[15px] bg-newBgColorInner p-4 transition-all lg:p-5',
+          collapseMenu === '1' ? 'group sidebar lg:w-[100px]' : 'lg:w-[260px]'
         )}
       >
         <div className="flex gap-[12px] flex-col">
           <div className="flex items-center">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
+            <h2 className="lg:group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
               {t('channels')}
             </h2>
-            <div
+            <button
+              type="button"
+              aria-label={collapseMenu === '1' ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={collapseMenu !== '1'}
               onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+              className="hidden size-6 items-center justify-center rounded-md bg-btnSimple text-btnText lg:flex group-[.sidebar]:mx-auto group-[.sidebar]:rotate-180"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -202,7 +205,7 @@ export const PlatformAnalytics = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-            </div>
+            </button>
           </div>
           {sortedIntegrations.map((integration, index) => (
             <div
@@ -224,7 +227,7 @@ export const PlatformAnalytics = () => {
               className={clsx(
                 'flex gap-[12px] items-center group/profile justify-center hover:bg-boxHover rounded-e-[8px]',
                 currentIntegration.id !== integration.id &&
-                  'opacity-20 hover:opacity-100 cursor-pointer'
+                  'cursor-pointer opacity-70 hover:opacity-100 lg:opacity-20 lg:hover:opacity-100'
               )}
             >
               <div
@@ -262,7 +265,7 @@ export const PlatformAnalytics = () => {
               </div>
               <div
                 className={clsx(
-                  'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden',
+                  'min-w-0 flex-1 truncate lg:group-[.sidebar]:hidden',
                   integration.disabled && 'opacity-50'
                 )}
               >
@@ -272,7 +275,7 @@ export const PlatformAnalytics = () => {
           ))}
         </div>
       </div>
-      <div className="bg-newBgColorInner flex-1 flex-col flex p-[20px] gap-[12px]">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 bg-newBgColorInner p-4 lg:p-5">
         {!!options.length && (
           <div className="flex-1 flex flex-col gap-[14px]">
             <div className="max-w-[200px]">

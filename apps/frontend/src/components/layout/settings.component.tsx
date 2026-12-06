@@ -123,6 +123,7 @@ export const SettingsPopup: FC<{
             <button
               type="button"
               key={tabKey}
+              aria-label={label}
               aria-pressed={tabKey === tab}
               className={clsx(
                 'group/profile flex min-h-11 items-center gap-2 rounded-lg pe-2 text-start hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-newTextColor/70 lg:gap-[12px]',
