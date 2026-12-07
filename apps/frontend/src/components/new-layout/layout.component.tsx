@@ -57,6 +57,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const t = useT();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const desktop = useMediaQuery('(min-width: 1024px)');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const closeNavigation = () => setNavigationOpen(false);
 
   const { backendUrl, billingEnabled, isGeneral } = useVariables();
@@ -139,15 +140,33 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                         <Drawer
                           opened={navigationOpen && !desktop}
                           onClose={closeNavigation}
-                          title={t('navigation', 'Navigation')}
-                          size="min(320px, 90vw)"
+                          title={
+                            <>
+                              <span className="sr-only">
+                                {t('navigation', 'Navigation')}
+                              </span>
+                              <span aria-hidden="true" className="flex items-center gap-2">
+                                <Logo className="size-10 shrink-0" />
+                                {isGeneral ? 'Postiz' : 'Gitroom'}
+                              </span>
+                            </>
+                          }
+                          closeButtonLabel={t('close_navigation', 'Close navigation')}
+                          size="min(21rem, calc(100vw - 1.5rem))"
+                          overlayOpacity={0.55}
+                          transitionDuration={reducedMotion ? 0 : 200}
                           classNames={{
-                            drawer: '!bg-newBgColorInner !text-newTextColor',
-                            header: '!bg-newBgColorInner !text-newTextColor',
-                            title: '!font-semibold',
+                            drawer: '!flex !max-h-[100dvh] !flex-col !overflow-hidden !rounded-e-[20px] !bg-newBgColorInner !text-newTextColor',
+                            header: '!mb-0 !shrink-0 !gap-3 !border-b !border-newBgLineColor !px-4 !pb-3 !pt-[max(0.75rem,env(safe-area-inset-top))]',
+                            title: '!m-0 !min-w-0 !text-xl !font-bold !tracking-tight !text-newTextColor',
+                            closeButton: '!size-11 !shrink-0 !rounded-xl !bg-btnSimple !text-newTextColor hover:!bg-boxFocused hover:!text-textItemFocused focus-visible:!ring-2 focus-visible:!ring-inset focus-visible:!ring-newTextColor/70',
+                            body: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
                           }}
                         >
-                          <nav aria-label={t('navigation', 'Navigation')}>
+                          <nav
+                            aria-label={t('navigation', 'Navigation')}
+                            className="flex min-h-full flex-col"
+                          >
                             <TopMenu compact onNavigate={closeNavigation} />
                           </nav>
                         </Drawer>

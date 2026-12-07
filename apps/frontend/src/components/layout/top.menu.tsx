@@ -320,7 +320,7 @@ export const TopMenu: FC<{
   const { isGeneral, billingEnabled } = useVariables();
   return (
     <>
-      <div className={compact ? 'flex flex-col gap-1' : 'flex flex-1 flex-col minCustom:gap-[16px] blurMe'}>
+      <div className={compact ? 'flex flex-1 flex-col gap-1 pb-3' : 'flex flex-1 flex-col minCustom:gap-[16px] blurMe'}>
         {
           // @ts-ignore
           user?.orgId &&
@@ -355,7 +355,7 @@ export const TopMenu: FC<{
               ))
         }
       </div>
-      <div className={compact ? 'mt-3 flex flex-col gap-1 border-t border-newTableBorder pt-3' : 'flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe'}>
+      <div className={compact ? 'flex flex-col gap-1 border-t border-newBgLineColor pt-3' : 'flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe'}>
         {secondMenu
           .filter((f) => {
             if (f.hide) {
